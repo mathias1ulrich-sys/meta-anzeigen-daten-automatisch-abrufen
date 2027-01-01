@@ -1,0 +1,6 @@
+# Echte Geschäftsdaten und Arbeitsdateien nicht speichern
+daten/
+snapwork/
+*.png
+node_modules/
+.env

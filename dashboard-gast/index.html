@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vandal Flannel · Performance (Stand)</title>
+<style>
+html, body { margin: 0; background: #000; }
+body { --font-anthropic-sans: system-ui, sans-serif; --font-anthropic-serif: system-ui, sans-serif; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-xl: 32px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-font-size-caption: 12px; --cds-font-size-heading: 18px; --cds-font-size-title: 28px; --cds-font-weight-medium: 500; }
+.va-stand { margin: 0; font-size: 14px; color: #a2a3a5; align-self: flex-end; }
+.va-stand::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3e6ae1; margin-right: 8px; vertical-align: 1px; }
+.dash-skeleton { opacity: .35; }
+</style>
+<style>
+.va { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-xl); }
+.va-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; justify-content: space-between; }
+.va-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.va-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+.va-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 60em; }
+.va-lead b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.va-period label { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.va-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.va-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.va-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); }
+.va-kpi-val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-block; min-width: 3em; }
+.va-kpi-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
+.va-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.va-cap { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); }
+.va-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.va-chart { position: relative; min-height: 240px; }
+.va-chart.va-small { min-height: 180px; }
+.va-chart svg { display: block; overflow: visible; }
+.va-chart .tick text, .va-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.va-chart .domain { stroke: var(--cds-chart-axis); }
+.va-chart .tick line { stroke: var(--cds-chart-grid); }
+.va-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 2; }
+.va-tip .k { color: var(--cds-text-secondary); }
+.va-legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); flex-wrap: wrap; }
+.va-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.va-sw-line { height: 3px; vertical-align: 2px; }
+.va-funnel { display: grid; gap: var(--cds-gap-sm); }
+.va-frow { display: grid; grid-template-columns: minmax(110px, 9em) 1fr; gap: var(--cds-gap-sm); align-items: center; font-size: var(--cds-font-size-caption); }
+.va-fbar-wrap { display: flex; align-items: center; gap: var(--cds-gap-sm); min-width: 0; }
+.va-fbar { height: 22px; border-radius: 3px; min-width: 2px; }
+.va-fval { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.va-frate { color: var(--color-fg-muted); white-space: nowrap; }
+.va-twrap { overflow-x: auto; }
+.va-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.va-table th, .va-table td { padding: var(--cds-pad-sm) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.va-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.va-table th:first-child, .va-table td:first-child { text-align: left; white-space: normal; min-width: 12em; }
+.va-table .va-sub2 { display: block; color: var(--color-fg-muted); }
+.va-good { color: var(--color-ok); }
+.va-bad { color: var(--color-bad); }
+.va-err { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md) 0; }
+.va-notes summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.va-notes ul { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding-left: 1.2em; }
+</style>
+
+<style>
+/* VOICE work: a calm car-dashboard for one founder
+   IDEA the Tesla configurator at night: few big light numbers, thin 1px lines, lots of black, a quiet starfield
+   COLOUR black ground, white ink, greys for hierarchy, one blue #3e6ae1, Tesla red #e31937 only for trouble
+   TYPE system sans (light numbers, medium headings, small grey labels), sentence case
+   LAYOUT the essentials first (at a glance, verdict, report, instruments), then one section per area;
+          long lists, tables and extra charts sit in folds (details/summary) with a one-line summary */
+#dash-root { --dash-gutter: 0; }
+.va, .va *, .va *::before, .va *::after { box-sizing: border-box; }
+.va { grid-template-columns: minmax(0, 1fr); }
+.va {
+  --va-ink: #f4f4f4; --va-dim: #a2a3a5; --va-faint: #6b6d71; --va-line: rgba(255, 255, 255, 0.09); --va-line-2: rgba(255, 255, 255, 0.16);
+  --va-accent: #3e6ae1; --va-red: #e31937;
+  --va-surface: rgba(255, 255, 255, 0.025); --va-surface-2: rgba(255, 255, 255, 0.06); --va-r: 12px;
+  --color-fg: var(--va-ink); --color-fg-muted: var(--va-dim); --color-bg: #000; --color-panel: transparent;
+  --color-border-line: var(--va-line); --color-ok: #f4f4f4; --color-bad: #ff4d5e; --color-warn: #d9a441;
+  --cds-chart-grid: rgba(255, 255, 255, 0.06); --cds-chart-axis: rgba(255, 255, 255, 0.12); --cds-text-secondary: var(--va-dim);
+  --cds-surface-popover: rgba(23, 26, 32, 0.96); --cds-border: rgba(255, 255, 255, 0.1); --cds-shadow-popover: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --cds-radius: 10px;
+  --va-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--font-anthropic-sans), sans-serif;
+  font-family: var(--va-sans); font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+  background: radial-gradient(ellipse 120% 50% at 50% -12%, rgba(62, 106, 225, 0.06), rgba(0, 0, 0, 0) 60%), #000;
+  color: var(--va-ink);
+  padding: clamp(28px, 5vw, 72px) max(16px, 5vw) 72px;
+  gap: clamp(40px, 5vw, 72px);
+  min-height: 100%;
+  position: relative; isolation: isolate;
+}
+.va-cosmos { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; opacity: .7; }
+.va > :not(.va-cosmos) { position: relative; z-index: 1; max-width: 1180px; width: 100%; justify-self: center; }
+
+/* Kopf */
+.va-head { align-items: flex-end; gap: 20px; }
+.va-kicker { margin: 0 0 10px; font-size: 13px; color: var(--va-dim); letter-spacing: .01em; }
+.va-title { font-family: var(--va-sans); font-weight: 500; font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -0.02em; line-height: 1.05; }
+.va-sub { margin-top: 10px; font-size: 13px; color: var(--va-dim); }
+.va-stand { font-size: 13px !important; }
+.va-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--va-line); border-radius: 999px; }
+.va-seg button { font: 500 13px/1 var(--va-sans); color: var(--va-dim); background: transparent; border: 0; border-radius: 999px; padding: 10px 14px; min-height: 36px; cursor: pointer; transition: background .2s, color .2s; }
+.va-seg button:hover { color: var(--va-ink); }
+.va-seg button[aria-pressed="true"] { background: #f4f4f4; color: #000; }
+.va-seg button:focus-visible { outline: 2px solid var(--va-accent); outline-offset: 2px; }
+
+/* Auf einen Blick + Kennzahlen-Leisten: Zahl oben, Etikett darunter, feine Trennlinien */
+.va-kpis { display: grid; gap: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--va-line); }
+.va-kpis > .va-card { background: transparent; border: 0; border-left: 1px solid var(--va-line); border-radius: 0; padding: 22px 22px 6px; display: flex; flex-direction: column; min-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.va-kpis > .va-card:nth-child(4n+1) { border-left: 0; padding-left: 0; }
+.va-kpis > .va-card:nth-child(n+5) { border-top: 1px solid var(--va-line); margin-top: 16px; }
+.va-kpi-val { order: -1; font-family: var(--va-sans); font-weight: 300; font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -0.02em; line-height: 1.1; color: var(--va-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.va-kpi-label { font-size: 13px; color: var(--va-dim); margin: 8px 0 0; }
+.va-kpi-note { font-size: 12px; color: var(--va-faint); margin: 6px 0 0; line-height: 1.45; }
+.va-kpi-val.va-bad { color: var(--color-bad); }
+.va-delta { margin: 6px 0 0; font-size: 12px; color: var(--va-dim); }
+.va-delta.va-good, .va-g-delta.va-good { color: var(--va-ink); }
+.va-delta.va-bad, .va-g-delta.va-bad { color: var(--color-bad); }
+.va-glance { border-top: 0; }
+.va-glance > .va-card { padding-top: 4px; padding-bottom: 4px; }
+.va-glance .va-kpi-val { font-weight: 200; font-size: clamp(28px, 2.7vw, 40px); letter-spacing: -0.03em; }
+.va-glance .va-kpi-label { font-size: 14px; color: var(--va-ink); margin-top: 10px; }
+
+.va-lead { font-weight: 300; font-size: clamp(17px, 1.7vw, 20px); line-height: 1.6; color: #b9babd; max-width: 48em; margin: 0; }
+.va-lead b { font-weight: 500; color: var(--va-ink); }
+
+/* Abschnitte */
+.va-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.va-h2.va-group { margin: 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; color: var(--va-ink); }
+.va-sec-head { display: grid; gap: 8px; }
+.va-status { margin: 0; font-size: 15px; line-height: 1.5; color: var(--va-dim); max-width: 60em; }
+.va-card { background: transparent; border: 0; border-radius: 0; padding: 0; min-width: 0; }
+.va-panel { border-top: 1px solid var(--va-line); padding-top: 22px; min-width: 0; }
+.va-h2 { font-size: 16px; font-weight: 500; letter-spacing: -0.005em; margin: 0 0 4px; }
+.va-cap { font-size: 13px; line-height: 1.5; color: var(--va-dim); margin: 0 0 16px; max-width: 60em; }
+.va-legend { font-size: 12px; color: var(--va-dim); }
+.va-sw { width: 10px; height: 10px; border-radius: 2px; }
+.va-sw-line { height: 2px; border-radius: 1px; }
+.va-chart .tick text { font-family: var(--va-sans); font-size: 11px; fill: var(--va-faint); }
+.va-tip { font-family: var(--va-sans); font-size: 13px; color: var(--va-ink); border-radius: 8px; backdrop-filter: blur(10px); }
+.va-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 28px 40px; }
+
+/* Aufklapper */
+.va-folds { display: grid; border-bottom: 1px solid var(--va-line); }
+.va-fold { border-top: 1px solid var(--va-line); min-width: 0; }
+.va-fold > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(auto, 15em) minmax(0, 1fr) 20px; align-items: baseline; gap: 6px 24px; padding: 18px 8px 18px 0; border-radius: 6px; transition: background .2s, padding .2s; -webkit-tap-highlight-color: transparent; }
+.va-fold > summary::-webkit-details-marker { display: none; }
+.va-fold > summary::marker { content: ""; }
+.va-fold > summary::after { content: ""; grid-column: 3; justify-self: end; align-self: center; width: 8px; height: 8px; border-right: 1.5px solid var(--va-dim); border-bottom: 1.5px solid var(--va-dim); transform: translateY(-3px) rotate(45deg); transition: transform .25s ease, border-color .2s; }
+.va-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.va-fold > summary:hover { background: var(--va-surface-2); padding-left: 12px; }
+.va-fold > summary:hover::after { border-color: var(--va-ink); }
+.va-fold > summary:focus-visible { outline: 2px solid var(--va-accent); outline-offset: 2px; }
+.va-fold-t { font-size: 16px; font-weight: 500; color: var(--va-ink); }
+.va-fold-s { font-size: 14px; color: var(--va-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-fold-b { padding: 6px 0 32px; display: grid; gap: 28px; min-width: 0; }
+.va-fold-b > * { min-width: 0; }
+.va-fold-b > .va-kpis { border-top: 0; }
+.va-fold-b > .va-kpis > .va-card:nth-child(n+5) { margin-top: 12px; }
+
+/* Tabellen */
+.va-twrap { overflow-x: auto; }
+.va-table { font-size: 14px; }
+.va-table th { font-size: 12px; font-weight: 400; color: var(--va-faint); border-bottom: 1px solid var(--va-line); padding-bottom: 10px; }
+.va-table td { color: #d6d7d9; border-bottom: 1px solid rgba(255,255,255,.05); padding-top: 12px; padding-bottom: 12px; }
+.va-table tbody tr:last-child td { border-bottom: 0; }
+.va-table tbody tr:hover td { background: var(--va-surface-2); }
+.va-table td.va-good { color: var(--va-ink); }
+.va-table td.va-bad { color: var(--color-bad); }
+.va-table td.va-dim, .va-dim { color: var(--va-faint); }
+.va-notes ul { line-height: 1.7; color: var(--va-dim); font-size: 14px; max-width: 62em; margin: 0; padding-left: 1.2em; }
+.va-err { font-size: 14px; color: var(--va-faint); }
+
+/* Instrumente */
+.va-cockpit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--va-line); }
+.va-gauge { background: transparent; padding: 24px 12px 22px; text-align: center; min-width: 0; border-left: 1px solid var(--va-line); border-bottom: 1px solid var(--va-line); }
+.va-gauge.va-hero { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; justify-content: center; padding: 28px; border-left: 0; }
+@media (max-width: 900px) { .va-cockpit { grid-template-columns: repeat(2, minmax(0, 1fr)); } .va-gauge:nth-child(2n+0) { border-left: 0; } }
+@media (max-width: 520px) { .va-gauge.va-hero { grid-row: auto; } }
+.va-gauge svg { display: block; margin: 0 auto; overflow: visible; }
+.va-g-val { fill: var(--va-ink); font-family: var(--va-sans); font-weight: 300; font-size: 30px; letter-spacing: -0.02em; }
+.va-g-val.va-g-hero { font-size: 64px; font-weight: 200; }
+.va-g-lab { fill: var(--va-dim); font-family: var(--va-sans); font-size: 13px; }
+.va-hero .va-g-lab { font-size: 16px; }
+.va-g-text p { margin: 4px 0 0; }
+.va-g-name { font-size: 14px; color: var(--va-dim); margin: 4px 0 6px !important; }
+.va-hero .va-g-name { font-size: 16px; }
+.va-g-verdict { font-size: 13px; font-weight: 500; color: var(--va-ink); }
+.va-g-verdict.va-warn { color: var(--color-warn); }
+.va-g-verdict.va-bad { color: var(--color-bad); }
+.va-g-delta { font-size: 13px; color: var(--va-dim); }
+.va-g-sub { font-size: 12px; color: var(--va-faint); }
+.va-hero .va-g-verdict, .va-hero .va-g-delta { font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .va-g-arc { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: va-sweep 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes va-sweep { to { stroke-dashoffset: 0; } }
+}
+
+/* Lagebericht */
+.va-log-list { list-style: none; margin: 0; padding: 0; font-size: 15px; line-height: 1.5; }
+.va-log-list li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 16px; padding: 16px 0; color: #d6d7d9; border-top: 1px solid var(--va-line); }
+.va-log-list p { margin: 0; }
+.va-log-next { color: var(--va-dim); font-size: 14px; margin-top: 4px !important; }
+.va-log-code { justify-self: start; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--va-line-2); color: var(--va-dim); white-space: nowrap; align-self: start; }
+.va-log-bad .va-log-code { background: var(--va-red); border-color: var(--va-red); color: #fff; }
+.va-log-warn .va-log-code { border-color: rgba(217, 164, 65, 0.45); color: var(--color-warn); }
+.va-log-good .va-log-code { color: var(--va-ink); }
+.va-log-more { border-top: 1px solid var(--va-line); border-bottom: 1px solid var(--va-line); }
+.va-log-more > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: var(--va-dim); padding: 16px 8px 16px 0; border-radius: 6px; transition: background .2s, padding .2s; }
+.va-log-more > summary::-webkit-details-marker { display: none; }
+.va-log-more > summary::after { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-right: 1.5px solid var(--va-dim); border-bottom: 1.5px solid var(--va-dim); transform: translateY(-3px) rotate(45deg); transition: transform .25s ease; }
+.va-log-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.va-log-more > summary:hover { background: var(--va-surface-2); padding-left: 12px; color: var(--va-ink); }
+.va-log-more > summary:focus-visible { outline: 2px solid var(--va-accent); outline-offset: 2px; }
+.va-log-more .va-log-list li:first-child { border-top: 0; }
+
+/* Radare */
+.va-radars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 40px; }
+.va-radar { min-height: 320px; }
+.va-radar svg { display: block; margin: 0 auto; overflow: visible; }
+.va-r-lab { fill: var(--va-ink); font-family: var(--va-sans); font-size: 13px; }
+.va-r-sub { fill: var(--va-faint); font-family: var(--va-sans); font-size: 12px; }
+.va-r-score { font-size: 14px; color: var(--va-dim); }
+.va-r-score span:first-child { font-weight: 200; font-size: 56px; letter-spacing: -0.03em; color: var(--va-ink); }
+
+/* Balken (Trichter, Ausgaben) */
+.va-frow { grid-template-columns: minmax(130px, 11em) minmax(0, 1fr); font-size: 14px; color: var(--va-dim); padding: 6px 0; }
+.va-fbar { height: 6px; border-radius: 3px; max-width: calc(100% - 8em); }
+.va-fbar-wrap { gap: 10px; }
+.va-fval { font-size: 14px; color: var(--va-ink); }
+.va-frate { font-size: 13px; }
+.va-funnel .va-fbar-wrap { display: grid; grid-template-columns: minmax(0,1fr) 3.4em 4.4em; align-items: center; gap: 10px; }
+.va-ftrack { height: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; min-width: 0; }
+.va-ftrack .va-fbar { height: 100%; max-width: none; min-width: 0; border-radius: 3px; }
+.va-funnel .va-fval, .va-funnel .va-frate { text-align: right; font-variant-numeric: tabular-nums; }
+#ausgaben .va-frow { grid-template-columns: minmax(150px, 15em) minmax(0, 1fr); }
+#ausgaben .va-frow > div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#buchungen td:nth-child(-n+4), #buchungen th:nth-child(-n+4) { text-align: left; }
+#buchungen td:first-child, #buchungen th:first-child { min-width: 0; }
+
+/* Handy */
+@media (max-width: 600px) {
+  .va { padding: 24px 16px 48px; gap: 44px; }
+  .va-head { gap: 14px; }
+  .va-head > div:first-child { width: 100%; }
+  .va-seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .va-seg::-webkit-scrollbar { display: none; }
+  .va-seg button { flex: 0 0 auto; padding: 9px 12px; }
+  .va-lead { font-size: 16px; line-height: 1.6; }
+  .va-sec { gap: 18px; }
+  .va-h2.va-group { font-size: 24px; }
+  .va-status { font-size: 14px; }
+  .va-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .va-kpis > .va-card { padding: 16px 0 14px 16px; border-left: 1px solid var(--va-line); }
+  .va-kpis > .va-card:nth-child(2n+1) { border-left: 0; padding-left: 0; }
+  .va-kpis > .va-card:nth-child(n+3) { border-top: 1px solid var(--va-line); margin-top: 0; }
+  .va-fold-b > .va-kpis > .va-card:nth-child(n+3) { margin-top: 0; }
+  .va-kpis > .va-card:nth-child(n+5) { margin-top: 0; }
+  .va-glance > .va-card { padding-top: 16px; padding-bottom: 16px; }
+  .va-glance > .va-card:nth-child(-n+2) { padding-top: 0; }
+  .va-kpi-label { font-size: 12px; margin-top: 6px; }
+  .va-kpi-val { font-size: 22px; }
+  .va-glance .va-kpi-val { font-size: 26px; }
+  .va-glance .va-kpi-label { font-size: 13px; }
+  .va-delta { font-size: 12px; }
+  .va-kpi-note { font-size: 11px; }
+  .va-fold > summary { grid-template-columns: minmax(0, 1fr) 20px; padding: 16px 4px 16px 0; gap: 4px 12px; }
+  .va-fold > summary::after { grid-column: 2; grid-row: 1 / span 2; }
+  .va-fold-t { grid-column: 1; font-size: 15px; }
+  .va-fold-s { grid-column: 1; grid-row: 2; font-size: 13px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .va-fold-s:empty { display: none; }
+  .va-fold-b { padding-bottom: 24px; gap: 24px; }
+  .va-gauge { padding: 16px 6px 16px; }
+  .va-gauge.va-hero { padding: 20px 8px; }
+  .va-g-val { font-size: 24px; }
+  .va-g-val.va-g-hero { font-size: 56px; }
+  .va-g-name { font-size: 12px; }
+  .va-g-verdict, .va-g-delta { font-size: 12px; }
+  .va-g-sub { display: none; }
+  .va-h2 { font-size: 15px; }
+  .va-cap { font-size: 13px; margin-bottom: 12px; }
+  .va-chart { min-height: 200px; }
+  .va-frow { grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr); font-size: 13px; }
+  .va-funnel .va-fbar-wrap { grid-template-columns: minmax(0, 1fr) 3em 3.8em; gap: 6px; }
+  #ausgaben .va-frow { grid-template-columns: minmax(0, 9em) minmax(0, 1fr); }
+  .va-radar { min-height: 0; }
+  .va-r-score span:first-child { font-size: 44px; }
+  .va-r-lab { font-size: 11px; }
+  .va-r-sub { font-size: 10px; }
+  .va-table { font-size: 13px; }
+  .va-table th:first-child, .va-table td:first-child { min-width: 0; }
+  .va-table th, .va-table td { padding-left: 6px; padding-right: 6px; }
+  .va-table th:first-child, .va-table td:first-child { padding-left: 0; }
+  #anzeigen th:nth-child(n+3):not(:nth-child(7)):not(:nth-child(9)), #anzeigen td:nth-child(n+3):not(:nth-child(7)):not(:nth-child(9)),
+  #kampagnen th:nth-child(n+3):not(:nth-child(7)):not(:nth-child(9)), #kampagnen td:nth-child(n+3):not(:nth-child(7)):not(:nth-child(9)),
+  #produkte th:nth-child(3), #produkte td:nth-child(3), #buchungen th:nth-child(3), #buchungen td:nth-child(3) { display: none; }
+  .va-log-list { font-size: 14px; }
+  .va-log-list li { grid-template-columns: 1fr; gap: 8px; }
+}
+@media print { .va { background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Besser/schlechter, Tacho-Legende, Bewertungsbalken */
+.va { --color-good: #4fc88a; }
+.va-delta.va-good, .va-g-delta.va-good { color: var(--color-good); }
+.va-glegend { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; color: var(--va-faint); }
+.va-gl-arc { display: inline-block; width: 18px; height: 9px; border: 2px solid var(--va-ink); border-bottom: 0; border-radius: 9px 9px 0 0; }
+.va-gl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--va-accent); margin-left: 10px; }
+.va-g-end { fill: var(--va-faint); font-family: var(--va-sans); font-size: 10px; }
+.va-g-low { font-size: 11px; color: var(--va-faint); font-style: italic; }
+.va-sbars { display: grid; gap: 14px; max-width: 760px; }
+.va-sbar { display: grid; grid-template-columns: 6em minmax(0, 1fr) 9.5em; align-items: center; gap: 16px; font-size: 14px; color: var(--va-dim); }
+.va-sbar-t { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.va-sbar-f { display: block; height: 100%; border-radius: 3px; background: var(--va-ink); }
+.va-s-knapp .va-sbar-f { background: var(--color-warn); }
+.va-s-schwach .va-sbar-f { background: var(--va-red); }
+.va-sbar-v { white-space: nowrap; }
+.va-sbar-v b { font-weight: 300; font-size: 22px; color: var(--va-ink); letter-spacing: -0.02em; }
+.va-log-rest { border-bottom: 0; }
+@media (max-width: 600px) {
+  .va-sbar { grid-template-columns: 4.5em minmax(0, 1fr) auto; gap: 10px; font-size: 13px; }
+  .va-sbar-v b { font-size: 18px; }
+}
+</style>
+
+</head>
+<body>
+<div id="dash-root">
+<div class="va">
+  <canvas class="va-cosmos" data-draw="cosmos" aria-hidden="true"></canvas>
+  <header class="va-head" id="kopf">
+    <div>
+      <p class="va-kicker">Vandal Flannel · Werbung, Shop und Konto · letzte 30 Tage</p>
+      <h1 class="va-title">Performance</h1>
+      <p class="va-sub" data-draw="periodLabel">—</p>
+    </div>
+    <p class="va-stand" id="va-stand" role="status">—</p>
+  </header>
+
+  <section class="va-sec" id="ueberblick" aria-label="Auf einen Blick">
+    <div class="va-kpis va-glance">
+      <div class="va-card"><p class="va-kpi-label">Shop-Umsatz</p><span class="va-kpi-val" data-draw="kpi" data-source="shop_total" data-field="total_sales" data-row="0" data-fetchpriority="high">—</span><p class="va-delta" data-draw="delta" data-key="shop_sales" data-source="metrics" data-where="key=shop_sales" data-field="change">—</p></div>
+      <div class="va-card"><p class="va-kpi-label">Werbekosten</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="spend" data-row="0" data-fetchpriority="high">—</span><p class="va-delta" data-draw="delta" data-key="spend" data-source="metrics" data-where="key=spend" data-field="change">—</p></div>
+      <div class="va-card"><p class="va-kpi-label">Übrig nach Ware &amp; Werbung</p><span class="va-kpi-val" data-draw="mval" data-key="profit_after_ads" data-source="metrics" data-where="key=profit_after_ads" data-field="now">—</span><p class="va-kpi-note">Grob geschätzt</p></div>
+      <div class="va-card"><p class="va-kpi-label">Verfügbares Geld</p><span class="va-kpi-val" data-draw="fval" data-key="cash_total" data-source="finance" data-where="key=cash_total" data-field="value">—</span><p class="va-kpi-note">Heute, Qonto und PayPal</p></div>
+    </div>
+    <p class="va-lead" id="fazit">Im Shop kamen <b data-draw="kpi" data-source="shop_total" data-field="total_sales" data-row="0">—</b> aus <b data-draw="kpi" data-source="shop_total" data-field="orders" data-row="0">—</b> Bestellungen herein. Für Werbung bei Meta gingen <b data-draw="kpi" data-source="account" data-field="spend" data-row="0">—</b> raus. Nach Ware und Werbung bleiben grob geschätzt <b data-draw="mval" data-key="profit_after_ads" data-source="metrics" data-where="key=profit_after_ads" data-field="now">—</b> übrig.</p>
+    <div class="va-folds">
+      <details class="va-fold va-notes" id="hinweise">
+        <summary><span class="va-fold-t">Begriffe erklärt</span><span class="va-fold-s">Was die Zahlen bedeuten und woher sie kommen</span></summary>
+        <div class="va-fold-b">
+          <ul>
+            <li>Ziele: <span data-draw="targets">—</span></li>
+            <li>Mindestwert = (1 + MwSt.-Satz) ÷ Gewinnanteil der Ware. So viel Umsatz muss jeder Werbe-Euro bringen. Darunter verdient die Ware die Werbung nicht wieder rein. Miete, Lohn, Versand und Gebühren sind nicht eingerechnet.</li>
+            <li>Gewinnanteil der Ware (Fachbegriff: Warenmarge): Von 100 € Verkauf ohne MwSt. bleibt so viel nach Einkaufspreis. Kommt aus Shopify und zählt nur Produkte mit hinterlegtem Einkaufspreis. „Gewinn auf die Ware“ (Rohertrag) und „Übrig nach Ware &amp; Werbung“ rechnen diesen Anteil auf den ganzen Umsatz ohne MwSt. hoch.</li>
+            <li>Vergleich „zum Vormonat“: der gleich lange Zeitraum direkt vor dem gewählten. Bei Anteilen in Prozent steht die Änderung in Prozentpunkten, große Sprünge stehen als Vielfaches da. „(besser)“ und „(schlechter)“ sagen, ob die Änderung gut ist. Fahre über eine Änderung, um den Wert davor zu sehen.</li>
+            <li>Umsatz pro Werbe-Euro (Fachbegriff: ROAS) = Umsatz laut Meta ÷ Werbekosten. Meta zählt mit eigener Zuordnung (Klicks und Ansichten), dein Shop kann andere Zahlen zeigen.</li>
+            <li>Gesamtumsatz pro Werbe-Euro (Fachbegriff: MER) = ganzer Shop-Umsatz ÷ Meta-Werbekosten, also auch Umsatz, den Meta nicht für sich beansprucht.</li>
+            <li>Kosten je Neukunde = alle Meta-Werbekosten ÷ alle Neukunden im Shop, egal über welchen Kanal sie kamen.</li>
+            <li>Shop-Umsatz ist inklusive MwSt. und Versand, abzüglich Rabatten und Retouren. „Ohne MwSt.“ (netto) ist ohne MwSt., Versand und Retouren.</li>
+            <li>Klickrate und Kosten je Klick zählen nur Klicks, die zum Shop führen, keine Likes oder Profilklicks.</li>
+            <li>Der Zeitraum endet gestern; „Verfügbares Geld“ ist der Stand von heute.</li>
+            <li>Finanzen: Kontostände des Qonto-Geschäftskontos und des in Qonto verknüpften PayPal-Kontos. Eingänge und „Geld rein minus raus“ zählen beide Konten. Das PayPal-Geld liegt bei PayPal, bis es aufs Geschäftskonto überwiesen wird. Kategorien, Kontostand-Verlauf und Belege zählen nur das Qonto-Geschäftskonto (höchstens die neuesten 100 Buchungen, Belege nur bei Ausgaben).</li>
+            <li>Wareneinkauf erkennt das Dashboard an Lieferanten und Kategorien mit Textil, Stoff, Material oder Waren. Gib solchen Zahlungen in Qonto eine Kategorie, dann stimmt die Trennung sicher.</li>
+            <li>„So lange reicht das Geld“ = verfügbares Geld ÷ laufender Verbrauch je Monat (laufende Ausgaben minus Eingänge, ohne Wareneinkauf).</li>
+            <li>Meta bucht verzögert ab, deshalb weicht „Meta vom Konto abgebucht“ von den Werbekosten im Werbekonto ab.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="va-sec" id="lagebericht">
+    <div class="va-sec-head">
+      <h2 class="va-h2 va-group">Was zu tun ist</h2>
+      <p class="va-status">Was gerade wichtig ist, und was du als Nächstes tun kannst</p>
+    </div>
+    <div class="va-log" data-draw="log" data-source="metrics"></div>
+  </section>
+
+  <section class="va-sec" id="instrumente">
+    <div class="va-sec-head">
+      <h2 class="va-h2 va-group" id="cockpit-titel">Die wichtigsten Werte</h2>
+      <p class="va-status" data-draw="status" data-key="cockpit"></p>
+      <p class="va-glegend"><span class="va-gl-arc"></span>Bogen = aktueller Wert<span class="va-gl-dot"></span>Kreis = Ziel</p>
+    </div>
+    <div class="va-cockpit" id="cockpit" aria-label="Die wichtigsten Werte">
+      <div class="va-gauge va-hero" data-draw="gauge" data-key="roas" data-source="metrics" data-where="key=roas" data-field="now" data-fetchpriority="high"></div>
+      <div class="va-gauge" data-draw="gauge" data-key="mer" data-source="metrics" data-where="key=mer" data-field="now"></div>
+      <div class="va-gauge" data-draw="gauge" data-key="cac" data-source="metrics" data-where="key=cac" data-field="now"></div>
+      <div class="va-gauge" data-draw="gauge" data-key="conv_rate" data-source="metrics" data-where="key=conv_rate" data-field="now"></div>
+      <div class="va-gauge" data-draw="gauge" data-key="return_rate" data-source="metrics" data-where="key=return_rate" data-field="now"></div>
+    </div>
+    <div class="va-panel" id="bewertung">
+      <h3 class="va-h2" id="bewertung-titel">Bewertung</h3>
+      <p class="va-cap">100 = alle Ziele erreicht. Liegt der Umsatz pro Werbe-Euro unter dem Mindestwert, gibt es höchstens 60.</p>
+      <div class="va-sbars" data-draw="scoreBars" data-source="scores"></div>
+    </div>
+    <div class="va-folds">
+      <details class="va-fold" id="bewertung-detail">
+        <summary><span class="va-fold-t">Bewertung im Detail</span><span class="va-fold-s" data-draw="sum" data-key="scores"></span></summary>
+        <div class="va-fold-b">
+          <div class="va-radars">
+            <div class="va-card" id="radar-werbung">
+              <h3 class="va-h2">Werbung</h3>
+              <p class="va-cap">100 = Ziel erreicht. Umsatz pro Werbe-Euro misst sich am Mindestwert und zählt dreifach. Weiß: jetzt, grau: davor.</p>
+              <div class="va-radar" data-draw="radarAds" data-source="scores"></div>
+            </div>
+            <div class="va-card" id="radar-shop">
+              <h3 class="va-h2">Shop</h3>
+              <p class="va-cap">100 = Ziel erreicht. Gesamtumsatz pro Werbe-Euro misst sich am Mindestwert und zählt dreifach. Weiß: jetzt, grau: davor.</p>
+              <div class="va-radar" data-draw="radarShop" data-source="scores"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="va-sec" id="werbung">
+    <div class="va-sec-head">
+      <h2 class="va-h2 va-group" id="meta-titel">Werbung</h2>
+      <p class="va-status" data-draw="status" data-key="meta"></p>
+      <p class="va-status">Meta meldet <b data-draw="kpi" data-source="account" data-field="revenue" data-row="0">—</b> Umsatz aus <b data-draw="kpi" data-source="account" data-field="purchases" data-row="0">—</b> Käufen. Stärkste Anzeige: „<b data-draw="bestAd" data-source="ads" data-field="ad">—</b>“.</p>
+    </div>
+    <div class="va-kpis" id="kennzahlen" aria-label="Werbe-Kennzahlen">
+      <div class="va-card" id="k-spend"><p class="va-kpi-label">Werbekosten</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="spend" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="spend" data-source="metrics" data-where="key=spend" data-field="change">—</p></div>
+      <div class="va-card" id="k-revenue"><p class="va-kpi-label">Umsatz laut Meta</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="revenue" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="revenue" data-source="metrics" data-where="key=revenue" data-field="change">—</p><p class="va-kpi-note">Käufe, die Meta seinen Anzeigen zuordnet</p></div>
+      <div class="va-card" id="k-purchases"><p class="va-kpi-label">Käufe laut Meta</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="purchases" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="purchases" data-source="metrics" data-where="key=purchases" data-field="change">—</p></div>
+      <div class="va-card" id="k-cpa"><p class="va-kpi-label">Kosten je Kauf</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="cost_per_purchase" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="cpa" data-source="metrics" data-where="key=cpa" data-field="change">—</p><p class="va-kpi-note">Werbekosten ÷ Käufe laut Meta</p></div>
+    </div>
+    <div class="va-panel" id="verlauf">
+      <h3 class="va-h2">Shop-Umsatz und Werbung pro Tag</h3>
+      <p class="va-cap">Balken: Umsatz laut Shopify. Weiß: Meta-Werbekosten. Blau: Umsatz, den Meta seinen Anzeigen zuschreibt.</p>
+      <div class="va-legend"><span><i class="va-sw va-c1"></i>Shop-Umsatz</span><span><i class="va-sw va-sw-line va-c0"></i>Meta-Werbekosten</span><span><i class="va-sw va-sw-line va-c2"></i>Umsatz laut Meta</span></div>
+      <div class="va-chart" data-draw="daily" data-source="daily_join"></div>
+    </div>
+    <div class="va-folds">
+      <details class="va-fold">
+        <summary><span class="va-fold-t">Weitere Werbe-Kennzahlen</span><span class="va-fold-s" data-draw="sum" data-key="moreAds"></span></summary>
+        <div class="va-fold-b">
+          <div class="va-kpis" aria-label="Weitere Werbe-Kennzahlen">
+            <div class="va-card" id="k-ctr"><p class="va-kpi-label">Klickrate</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="ctr" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="ctr" data-source="metrics" data-where="key=ctr" data-field="change">—</p><p class="va-kpi-note">Anteil der Anzeigen-Aufrufe mit Klick zum Shop</p></div>
+            <div class="va-card" id="k-cpc"><p class="va-kpi-label">Kosten je Klick</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="cpc" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="cpc" data-source="metrics" data-where="key=cpc" data-field="change">—</p></div>
+            <div class="va-card" id="k-cpm"><p class="va-kpi-label">Kosten für 1.000 Anzeigen-Aufrufe</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="cpm" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="cpm" data-source="metrics" data-where="key=cpm" data-field="change">—</p><p class="va-kpi-note">Fachbegriff: CPM</p></div>
+            <div class="va-card" id="k-reach"><p class="va-kpi-label">Erreichte Personen</p><span class="va-kpi-val" data-draw="kpi" data-source="account" data-field="reach" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="reach" data-source="metrics" data-where="key=reach" data-field="change">—</p><p class="va-kpi-note">Gesehen pro Person: im Schnitt <span data-draw="kpi" data-source="account" data-field="frequency" data-row="0">—</span>-mal</p></div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold">
+        <summary><span class="va-fold-t">Vom Klick zum Kauf</span><span class="va-fold-s" data-draw="sum" data-key="clickpath"></span></summary>
+        <div class="va-fold-b">
+          <div class="va-grid2">
+            <div class="va-card" id="funnel">
+              <h3 class="va-h2">Vom Klick zum Kauf</h3>
+              <p class="va-cap">Von Meta im Shop gezählt. Balken: Anteil, der aus dem vorigen Schritt weiterkommt. Blau: größter Verlust.</p>
+              <div class="va-funnel" data-draw="funnel" data-source="funnel"></div>
+            </div>
+            <div class="va-card" id="cpm-verlauf">
+              <h3 class="va-h2">Kosten für 1.000 Anzeigen-Aufrufe</h3>
+              <p class="va-cap">Pro Tag. Steigen sie, wird Reichweite teurer.</p>
+              <div class="va-chart va-small" data-draw="cpmLine" data-source="daily"></div>
+            </div>
+            <div class="va-card" id="ctr-verlauf">
+              <h3 class="va-h2">Klickrate</h3>
+              <p class="va-cap">Pro Tag. Fällt sie, nutzen sich die Motive ab.</p>
+              <div class="va-chart va-small" data-draw="ctrLine" data-source="daily"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="anzeigen">
+        <summary><span class="va-fold-t">Anzeigen</span><span class="va-fold-s" data-draw="sum" data-key="ads"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Nach Werbekosten sortiert. „€ Umsatz je Werbe-€“ weiß über, rot unter dem Mindestwert, grau bei weniger als 5 Käufen (noch Zufall).</p>
+            <div class="va-twrap">
+              <table class="va-table" data-source="ads" data-row-key="ad_id" data-fetchpriority="low">
+                <thead><tr>
+                  <th data-field="ad">Anzeige</th><th data-field="spend">Ausgaben</th><th data-field="impressions">Aufrufe</th><th data-field="link_clicks">Klicks</th><th data-field="ctr">Klickrate</th><th data-field="cpc">Kosten je Klick</th><th data-field="purchases">Käufe</th><th data-field="revenue">Umsatz</th><th data-field="roas">€ Umsatz je Werbe-€</th><th data-field="cost_per_purchase">€ je Kauf</th><th data-field="frequency">× gesehen</th>
+                </tr></thead>
+                <tbody data-draw="adRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="kampagnen">
+        <summary><span class="va-fold-t">Kampagnen</span><span class="va-fold-s" data-draw="sum" data-key="campaigns"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Summe der Anzeigen je Kampagne</p>
+            <div class="va-twrap">
+              <table class="va-table" data-source="campaigns" data-row-key="campaign_id">
+                <thead><tr>
+                  <th data-field="campaign">Kampagne</th><th data-field="spend">Ausgaben</th><th data-field="impressions">Aufrufe</th><th data-field="link_clicks">Klicks</th><th data-field="ctr">Klickrate</th><th data-field="cpc">Kosten je Klick</th><th data-field="purchases">Käufe</th><th data-field="revenue">Umsatz</th><th data-field="roas">€ Umsatz je Werbe-€</th><th data-field="cost_per_purchase">€ je Kauf</th><th data-field="frequency">× gesehen</th>
+                </tr></thead>
+                <tbody data-draw="campaignRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="va-sec" id="shop">
+    <div class="va-sec-head">
+      <h2 class="va-h2 va-group" id="shop-titel">Shop</h2>
+      <p class="va-status" data-draw="status" data-key="shop"></p>
+    </div>
+    <div class="va-kpis" id="shop-kennzahlen" aria-label="Shop-Kennzahlen">
+      <div class="va-card" id="k-shop-sales"><p class="va-kpi-label">Shop-Umsatz</p><span class="va-kpi-val" data-draw="kpi" data-source="shop_total" data-field="total_sales" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="shop_sales" data-source="metrics" data-where="key=shop_sales" data-field="change">—</p><p class="va-kpi-note">Inkl. MwSt. · ohne MwSt. <span data-draw="kpi" data-source="shop_total" data-field="net_sales" data-row="0">—</span></p></div>
+      <div class="va-card" id="k-shop-orders"><p class="va-kpi-label">Bestellungen</p><span class="va-kpi-val" data-draw="kpi" data-source="shop_total" data-field="orders" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="orders" data-source="metrics" data-where="key=orders" data-field="change">—</p></div>
+      <div class="va-card" id="k-shop-aov"><p class="va-kpi-label">Durchschnitt je Bestellung</p><span class="va-kpi-val" data-draw="kpi" data-source="shop_total" data-field="average_order_value" data-row="0">—</span><p class="va-delta" data-draw="delta" data-key="aov" data-source="metrics" data-where="key=aov" data-field="change">—</p><p class="va-kpi-note">Laut Shopify, vor Retouren</p></div>
+      <div class="va-card" id="k-pad"><p class="va-kpi-label">Übrig nach Ware &amp; Werbung</p><span class="va-kpi-val" data-draw="mval" data-key="profit_after_ads" data-source="metrics" data-where="key=profit_after_ads" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="profit_after_ads" data-source="metrics" data-where="key=profit_after_ads" data-field="change">—</p><p class="va-kpi-note">Grob geschätzt. Miete, Lohn und Versand gehen noch ab.</p></div>
+    </div>
+    <div class="va-folds">
+      <details class="va-fold">
+        <summary><span class="va-fold-t">Weitere Shop-Kennzahlen</span><span class="va-fold-s" data-draw="sum" data-key="moreShop"></span></summary>
+        <div class="va-fold-b">
+          <div class="va-kpis" aria-label="Weitere Shop-Kennzahlen">
+            <div class="va-card" id="k-new"><p class="va-kpi-label">Neukunden</p><span class="va-kpi-val" data-draw="mval" data-key="new_customers" data-source="metrics" data-where="key=new_customers" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="new_customers" data-source="metrics" data-where="key=new_customers" data-field="change">—</p></div>
+            <div class="va-card" id="k-returning"><p class="va-kpi-label">Wiederkäufer</p><span class="va-kpi-val" data-draw="mval" data-key="returning_share" data-source="metrics" data-where="key=returning_share" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="returning_share" data-source="metrics" data-where="key=returning_share" data-field="change">—</p><p class="va-kpi-note">Anteil Kunden, die schon einmal gekauft hatten</p></div>
+            <div class="va-card" id="k-sessions"><p class="va-kpi-label">Shop-Besuche</p><span class="va-kpi-val" data-draw="mval" data-key="sessions" data-source="metrics" data-where="key=sessions" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="sessions" data-source="metrics" data-where="key=sessions" data-field="change">—</p><p class="va-kpi-note">Besuche, nicht Personen</p></div>
+            <div class="va-card" id="k-margin"><p class="va-kpi-label">Gewinnanteil der Ware</p><span class="va-kpi-val" data-draw="mval" data-key="gross_margin" data-source="metrics" data-where="key=gross_margin" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="gross_margin" data-source="metrics" data-where="key=gross_margin" data-field="change">—</p><p class="va-kpi-note">Von 100 € Verkauf (ohne MwSt.) bleibt so viel nach Einkaufspreis · Einkaufspreis bei <span data-draw="mval" data-key="cost_coverage" data-source="metrics" data-where="key=cost_coverage" data-field="now">—</span> des Umsatzes hinterlegt</p></div>
+            <div class="va-card" id="k-gp"><p class="va-kpi-label">Gewinn auf die Ware</p><span class="va-kpi-val" data-draw="mval" data-key="gross_profit" data-source="metrics" data-where="key=gross_profit" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="gross_profit" data-source="metrics" data-where="key=gross_profit" data-field="change">—</p><p class="va-kpi-note">Umsatz ohne MwSt. minus Einkaufspreis, hochgerechnet</p></div>
+            <div class="va-card" id="k-be"><p class="va-kpi-label">Mindestwert</p><span class="va-kpi-val" data-draw="mval" data-key="breakeven_roas" data-source="metrics" data-where="key=breakeven_roas" data-field="now">—</span><p class="va-kpi-note">So viel Umsatz (inkl. MwSt.) muss jeder Werbe-Euro bringen. Darunter verdient die Ware die Werbung nicht wieder rein.</p></div>
+            <div class="va-card" id="k-share"><p class="va-kpi-label">Umsatz, den Meta sich zurechnet</p><span class="va-kpi-val" data-draw="mval" data-key="meta_share" data-source="metrics" data-where="key=meta_share" data-field="now">—</span><p class="va-delta" data-draw="delta" data-key="meta_share" data-source="metrics" data-where="key=meta_share" data-field="change">—</p><p class="va-kpi-note">Umsatz laut Meta ÷ Shop-Umsatz. Nur ein Richtwert.</p></div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="produkte">
+        <summary><span class="va-fold-t">Produkte</span><span class="va-fold-s" data-draw="sum" data-key="products"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Laut Shopify, nach Umsatz sortiert</p>
+            <div class="va-twrap">
+              <table class="va-table" data-source="shop_products" data-row-key="product_title" data-fetchpriority="low">
+                <thead><tr>
+                  <th data-field="product_title">Produkt</th><th data-field="total_sales">Umsatz</th><th data-field="net_sales">ohne MwSt.</th><th data-field="orders">Bestellungen</th>
+                </tr></thead>
+                <tbody data-draw="productRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="va-sec" id="finanzen-bereich">
+    <div class="va-sec-head">
+      <h2 class="va-h2 va-group" id="finanzen-titel">Finanzen</h2>
+      <p class="va-status" data-draw="status" data-key="finance"></p>
+    </div>
+    <div class="va-kpis" id="finanzen" aria-label="Finanzen aus Qonto">
+      <div class="va-card" id="f-cash"><p class="va-kpi-label">Verfügbares Geld</p><span class="va-kpi-val" data-draw="fval" data-key="cash_total" data-source="finance" data-where="key=cash_total" data-field="value" data-fetchpriority="low">—</span><p class="va-kpi-note" data-draw="fnote" data-key="cash_total"></p></div>
+      <div class="va-card" id="f-in"><p class="va-kpi-label">Eingänge</p><span class="va-kpi-val" data-draw="fval" data-key="inflow" data-source="finance" data-where="key=inflow" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="inflow">Qonto-Geschäftskonto und PayPal</p></div>
+      <div class="va-card" id="f-op"><p class="va-kpi-label">Laufende Ausgaben</p><span class="va-kpi-val" data-draw="fval" data-key="op_out" data-source="finance" data-where="key=op_out" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="op_out"></p></div>
+      <div class="va-card" id="f-runway"><p class="va-kpi-label">So lange reicht das Geld</p><span class="va-kpi-val" data-draw="fval" data-key="runway_months" data-source="finance" data-where="key=runway_months" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="runway_months"></p></div>
+    </div>
+    <div class="va-folds">
+      <details class="va-fold">
+        <summary><span class="va-fold-t">Weitere Finanzzahlen</span><span class="va-fold-s" data-draw="sum" data-key="moreFin"></span></summary>
+        <div class="va-fold-b">
+          <div class="va-kpis" aria-label="Weitere Finanzzahlen">
+            <div class="va-card" id="f-stock"><p class="va-kpi-label">Wareneinkauf</p><span class="va-kpi-val" data-draw="fval" data-key="stock_out" data-source="finance" data-where="key=stock_out" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="stock_out"></p></div>
+            <div class="va-card" id="f-net"><p class="va-kpi-label">Geld rein minus raus</p><span class="va-kpi-val" data-draw="fval" data-key="net_flow" data-source="finance" data-where="key=net_flow" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="net_flow">Inklusive Wareneinkauf</p></div>
+            <div class="va-card" id="f-meta"><p class="va-kpi-label">Meta vom Konto abgebucht</p><span class="va-kpi-val" data-draw="fval" data-key="meta_paid" data-source="finance" data-where="key=meta_paid" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="meta_paid"></p></div>
+            <div class="va-card" id="f-receipts"><p class="va-kpi-label">Belege fehlen</p><span class="va-kpi-val" data-draw="fval" data-key="receipts_missing" data-source="finance" data-where="key=receipts_missing" data-field="value">—</span><p class="va-kpi-note" data-draw="fnote" data-key="receipts_missing"></p></div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="kontostand">
+        <summary><span class="va-fold-t">Kontostand Qonto-Geschäftskonto</span><span class="va-fold-s" data-draw="sum" data-key="balance"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Qonto-Geschäftskonto am Ende jedes Tages mit Buchung (ohne PayPal)</p>
+            <div class="va-chart" data-draw="balanceLine" data-source="qonto_balance" data-fetchpriority="low"></div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="ausgaben">
+        <summary><span class="va-fold-t">Wohin das Geld laufend geht</span><span class="va-fold-s" data-draw="sum" data-key="out"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Ohne Wareneinkauf, nach Qonto-Kategorie. Blau: Werbung. Dunkelgrau: ohne Kategorie, nach Empfänger.</p>
+            <div class="va-funnel" data-draw="outGroups" data-source="qonto_out_groups"></div>
+          </div>
+        </div>
+      </details>
+      <details class="va-fold" id="buchungen">
+        <summary><span class="va-fold-t">Größte Buchungen</span><span class="va-fold-s" data-draw="sum" data-key="tx"></span></summary>
+        <div class="va-fold-b">
+          <div>
+            <p class="va-cap">Die zehn größten Ein- und Ausgänge auf dem Qonto-Hauptkonto im Zeitraum. Beleg: nur bei Ausgaben nötig.</p>
+            <div class="va-twrap">
+              <table class="va-table" data-source="qonto_tx">
+                <thead><tr>
+                  <th data-field="day">Datum</th><th data-field="counterparty">Empfänger / Absender</th><th data-field="category">Kategorie</th><th data-field="receipt_missing">Beleg</th><th data-field="amount">Betrag</th>
+                </tr></thead>
+                <tbody data-draw="txRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+</div>
+</div>
+<script src="d3.min.js"></script>
+<script src="snap.js"></script>
+<script src="main.js"></script>
+<script src="draws.js"></script>
+<script src="cockpit.js"></script>
+<script src="finance.js"></script>
+<script>vaBoot();</script>
+</body>
+</html>
